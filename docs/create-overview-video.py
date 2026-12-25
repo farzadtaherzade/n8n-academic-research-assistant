@@ -501,7 +501,7 @@ def setup(t,b,d):
                     with at(-55*k,0,1-.08*k):
                         reveal(".env.example  →  .env",-506,-70,43,LIME,t/.72,"b","l")
                         reveal("AI_BASE_URL     AI_MODEL     AI_API_KEY",-506,3,33,WHITE,(t-.62)/.7,"m","l")
-                        line="kiri compose up -d"
+                        line="docker compose up -d"
                         s=cl((t-2.38)/2.18)
                         txt(">",-506,163,43,RED,"m","l")
                         w=txt(line[:int(s*len(line))],-444,163,46,WHITE,"m","l")
