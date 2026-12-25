@@ -8,16 +8,18 @@ An n8n workflow for topic-driven academic discovery, manual DOI lookup, abstract
 
 ## Setup
 
-1. Start Kiri (or Docker Desktop with Docker Compose). Install Git if you want version control.
+1. Start Docker Desktop or a Docker Engine with Docker Compose installed. Install Git if you want version control.
 2. Copy `.env.example` to `.env`. Set `AI_BASE_URL`, `AI_API_KEY` and `AI_MODEL` for an OpenAI-compatible Chat Completions provider supporting JSON mode. Bot credentials are optional for preview mode. OpenAlex and Semantic Scholar keys improve access; IEEE and Scopus require their own credentials. DNS settings can be changed to the host network's DNS.
-3. Run `kiri compose up -d` (or `docker compose up -d`). Open http://localhost:5678 and create the local owner account.
-4. Import `workflow.json` (Import from File) and publish. Alternatively, after the owner exists, run:
+3. Run `docker compose up -d`. Open http://localhost:5678 and create the local owner account.
+   If you use multiple Docker contexts, check `docker context ls`. For a project running on the `default` context, use `docker --context default compose ps` to check the container and include `--context default` in the other Docker commands too.
+
+4. Import `workflow.json` (Import from File) and publish. Running `docker compose up -d` alone does not update a published workflow. Alternatively, after the owner exists, run the following commands.
 
 ```powershell
-kiri compose cp workflow.json n8n:/tmp/academic-workflow.json
-kiri compose exec -T n8n n8n import:workflow --input=/tmp/academic-workflow.json
-kiri compose exec -T n8n n8n publish:workflow --id=AcademicResearch01
-kiri compose restart n8n
+docker compose cp workflow.json n8n:/tmp/academic-workflow.json
+docker compose exec -T n8n n8n import:workflow --input=/tmp/academic-workflow.json
+docker compose exec -T n8n n8n publish:workflow --id=AcademicResearch01
+docker compose restart n8n
 ```
 
 5. Open http://localhost:5678/form/academic-research-form. Enter a topic, optional translation language, 1–5 manual article DOI/link values, article count and delivery destination. Choose `preview` to see the report in Executions → Build Research Report. For webhook calls:

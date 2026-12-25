@@ -4,11 +4,11 @@
 
 [تماشای ویدیو](docs/overview.mp4) · [زیرنویس فارسی](docs/overview.fa.srt) · [English subtitles](docs/overview.en.srt) · [کد و راهنمای ساخت](docs/motion.md)
 
-گردش‌کار n8n روی Kiri اجرا می‌شود و با یک درخواست متنی، مقالات مرتبط را از پایگاه‌های دانشگاهی پیدا می‌کند. مدل هوش مصنوعی ابتدا عبارت جست‌وجو را استخراج می‌کند، سپس مقالات بازیابی‌شده را ارزیابی، اولویت‌بندی و خلاصه می‌کند.
+گردش‌کار n8n با Docker Compose اجرا می‌شود و با یک درخواست متنی، مقالات مرتبط را از پایگاه‌های دانشگاهی پیدا می‌کند. مدل هوش مصنوعی ابتدا عبارت جست‌وجو را استخراج می‌کند، سپس مقالات بازیابی‌شده را ارزیابی، اولویت‌بندی و خلاصه می‌کند.
 
 ## راه‌اندازی
 
-۱. Kiri را اجرا کنید. فایل `.env.example` را به `.env` کپی کنید و مقادیر مورد نیاز را وارد کنید.
+۱. Docker Desktop را اجرا کنید یا مطمئن شوید Docker Engine فعال و Docker Compose نصب است. فایل `.env.example` را به `.env` کپی کنید و مقادیر مورد نیاز را وارد کنید.
 
 | تنظیم | کاربرد |
 |---|---|
@@ -26,10 +26,12 @@
 ۲. کانتینر را با فرمان زیر اجرا کنید. برای اعمال تغییرات در `.env` نیز همین فرمان کافی است.
 
 ```powershell
-kiri compose up -d
+docker compose up -d
 ```
 
-۳. در [ویرایشگر n8n](http://localhost:5678) حساب محلی خود را بسازید. گردش‌کار در محیط نصب‌شده وارد و منتشر شده است. در نصب تازه می‌توانید فایل `workflow.json` را از طریق Import from File وارد و سپس Publish کنید.
+اگر چند محیط Docker دارید، با `docker context ls` محیط درست را پیدا کنید. اگر کانتینر پروژه در محیط `default` است، برای بررسی آن از `docker --context default compose ps` استفاده کنید و همین گزینه را در سایر دستورهای Docker هم به کار ببرید.
+
+۳. در نصب تازه، در [ویرایشگر n8n](http://localhost:5678) حساب محلی خود را بسازید. فایل `workflow.json` را از طریق Import from File وارد و سپس Publish کنید. اجرای `docker compose up -d` به‌تنهایی گردش‌کار منتشرشده را به‌روزرسانی نمی‌کند.
 
 ## استفاده
 
@@ -117,14 +119,14 @@ Invoke-RestMethod -Uri "http://localhost:5678/webhook/academic-research" -Method
 | Send to Telegram | ارسال پیام ساختاریافته به تلگرام |
 | Send to Bale | ارسال پیام HTML به بله |
 
-برای نصب تازه، پس از تنظیم `.env` و ساخت حساب مالک در n8n، فایل `workflow.json` را وارد و منتشر کنید. در محیط Kiri می‌توانید از دستورهای زیر استفاده کنید:
+برای نصب تازه، پس از تنظیم `.env` و ساخت حساب مالک در n8n، فایل `workflow.json` را وارد و منتشر کنید. برای این کار می‌توانید از دستورهای زیر در Docker Compose استفاده کنید.
 
 ```powershell
-kiri compose up -d
-kiri compose cp workflow.json n8n:/tmp/academic-workflow.json
-kiri compose exec -T n8n n8n import:workflow --input=/tmp/academic-workflow.json
-kiri compose exec -T n8n n8n publish:workflow --id=AcademicResearch01
-kiri compose restart n8n
+docker compose up -d
+docker compose cp workflow.json n8n:/tmp/academic-workflow.json
+docker compose exec -T n8n n8n import:workflow --input=/tmp/academic-workflow.json
+docker compose exec -T n8n n8n publish:workflow --id=AcademicResearch01
+docker compose restart n8n
 ```
 
 در خروجی نود Build Research Report، فیلدهای `sourceVerification`، `verificationSummary`، `sourceCoverage` و `formattedReportMarkdown` وضعیت اعتبارسنجی و گزارش را نشان می‌دهند. هر منبع دارای ۱۱ معیار است و پیش‌نویس APA/IEEE باید توسط پژوهشگر بازبینی شود. تناقض هویت یا گزارش پس‌گرفتگی از فهرست کاندیداهای خلاصه‌سازی حذف می‌شود. کلیدهای API را در فایل خصوصی `.env` نگه دارید.
