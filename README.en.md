@@ -1,6 +1,8 @@
 # Academic Research Assistant
 
-[راهنمای فارسی](README.md) · [Video walkthrough](docs/overview.mp4)
+[![Two results, two papers? Watch the animated walkthrough](docs/overview.jpg)](docs/overview.mp4)
+
+[راهنمای فارسی](README.md) · [Watch with Persian narration](docs/overview.mp4) · [English subtitles](docs/overview.en.srt) · [Rendering guide](docs/motion.md)
 
 An n8n workflow for topic-driven academic discovery, manual DOI lookup, abstract-based research reports, evidence gates, and delivery to Telegram and Bale.
 

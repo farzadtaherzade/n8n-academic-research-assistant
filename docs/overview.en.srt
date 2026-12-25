@@ -1,0 +1,71 @@
+1
+00:00:00,550 --> 00:00:04,731
+Two databases. Two results. Did we find two papers?
+
+2
+00:00:04,881 --> 00:00:08,524
+Let's follow one paper from search to report.
+
+3
+00:00:09,274 --> 00:00:14,553
+Enter a topic in the form: image recognition with deep networks.
+
+4
+00:00:14,703 --> 00:00:21,829
+Choose Persian for the report. Add a link or DOI to include a particular paper.
+
+5
+00:00:22,579 --> 00:00:26,385
+The AI turns the topic into search terms.
+
+6
+00:00:26,535 --> 00:00:31,982
+The workflow chooses general and specialist databases based on discipline and access.
+
+7
+00:00:32,732 --> 00:00:37,566
+In this example, both databases return the same paper about residual learning.
+
+8
+00:00:37,716 --> 00:00:43,690
+The DOIs match. We keep one paper and both search records.
+
+9
+00:00:44,440 --> 00:00:49,546
+Now compare the title, year and DOI with the Crossref record.
+
+10
+00:00:49,696 --> 00:00:54,918
+Conflicting records and reported retractions are excluded from the summary.
+
+11
+00:00:55,668 --> 00:00:59,308
+Matching metadata does not guarantee research quality.
+
+12
+00:00:59,458 --> 00:01:05,544
+Only two of the eleven checks have enough evidence here. The rest are pending.
+
+13
+00:01:06,294 --> 00:01:13,955
+The summary uses the abstract. Here, the researchers tested networks up to 152 layers deep.
+
+14
+00:01:14,105 --> 00:01:18,714
+Use the link below the summary to check the original paper.
+
+15
+00:01:19,464 --> 00:01:23,043
+In preview mode, read the report inside n8n.
+
+16
+00:01:23,193 --> 00:01:28,074
+With bots configured, choose Telegram, Bale, or both.
+
+17
+00:01:28,824 --> 00:01:34,272
+To start, configure the model in your .env file and start the container.
+
+18
+00:01:34,422 --> 00:01:41,648
+Import and publish the workflow. Try a topic in preview mode.
