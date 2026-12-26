@@ -23,15 +23,9 @@
 | `TELEGRAM_BOT_TOKEN` / `TELEGRAM_CHAT_ID` | توکن و شناسه چت تلگرام |
 | `BALE_BOT_TOKEN` / `BALE_CHAT_ID` | توکن و شناسه چت بله |
 
-۲. کانتینر را با فرمان زیر اجرا کنید. برای اعمال تغییرات در `.env` نیز همین فرمان کافی است.
+۲. برای نسخه دوم شناسه عددی خود را در `TELEGRAM_ADMIN_ID` قرار دهید. هر نصب باید ربات خودش را داشته باشد. [راهنمای زمان‌بندی، پنل و نودهای جدید](docs/scheduling.md) را بخوانید. قبل از به‌روزرسانی از اطلاعات نسخه پشتیبان تهیه کنید و با `docker context ls` محیط درست را انتخاب کنید.
 
-```powershell
-docker compose up -d
-```
-
-اگر چند محیط Docker دارید، با `docker context ls` محیط درست را پیدا کنید. اگر کانتینر پروژه در محیط `default` است، برای بررسی آن از `docker --context default compose ps` استفاده کنید و همین گزینه را در سایر دستورهای Docker هم به کار ببرید.
-
-۳. در نصب تازه، در [ویرایشگر n8n](http://localhost:5678) حساب محلی خود را بسازید. فایل `workflow.json` را از طریق Import from File وارد و سپس Publish کنید. اجرای `docker compose up -d` به‌تنهایی گردش‌کار منتشرشده را به‌روزرسانی نمی‌کند.
+۳. در پاورشل `.\install.ps1` را اجرا کنید. این فایل در صورت خالی بودن `POSTGRES_PASSWORD` و `RESEARCH_SECRET` آن‌ها را می‌سازد و هر دو گردش‌کار را با شناسه اصلی منتشر می‌کند. در نصب تازه در [ویرایشگر n8n](http://localhost:5678) حساب مالک را بسازید. در محیط‌های دیگر دو مقدار تصادفی متفاوت را در فایل تنظیمات بگذارید، `docker compose up -d` را اجرا و هر دو فایل `workflow.json` و `workflows/scheduler.json` را با همان شناسه‌ها وارد و منتشر کنید. در گفت‌وگوی خصوصی با ربات دستور `/start` را بفرستید. برای حالت فقط دستی، `docker compose up -d n8n` را اجرا و فقط فایل اصلی را وارد کنید.
 
 ## استفاده
 
@@ -118,15 +112,5 @@ Invoke-RestMethod -Uri "http://localhost:5678/webhook/academic-research" -Method
 | Bale selected & configured | بررسی فعال بودن مقصد بله |
 | Send to Telegram | ارسال پیام ساختاریافته به تلگرام |
 | Send to Bale | ارسال پیام HTML به بله |
-
-برای نصب تازه، پس از تنظیم `.env` و ساخت حساب مالک در n8n، فایل `workflow.json` را وارد و منتشر کنید. برای این کار می‌توانید از دستورهای زیر در Docker Compose استفاده کنید.
-
-```powershell
-docker compose up -d
-docker compose cp workflow.json n8n:/tmp/academic-workflow.json
-docker compose exec -T n8n n8n import:workflow --input=/tmp/academic-workflow.json
-docker compose exec -T n8n n8n publish:workflow --id=AcademicResearch01
-docker compose restart n8n
-```
 
 در خروجی نود Build Research Report، فیلدهای `sourceVerification`، `verificationSummary`، `sourceCoverage` و `formattedReportMarkdown` وضعیت اعتبارسنجی و گزارش را نشان می‌دهند. هر منبع دارای ۱۱ معیار است و پیش‌نویس APA/IEEE باید توسط پژوهشگر بازبینی شود. تناقض هویت یا گزارش پس‌گرفتگی از فهرست کاندیداهای خلاصه‌سازی حذف می‌شود. کلیدهای API را در فایل خصوصی `.env` نگه دارید.

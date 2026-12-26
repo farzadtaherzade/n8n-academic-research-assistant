@@ -7,7 +7,7 @@ services:
       - "${N8N_DNS_PRIMARY:-185.55.226.26}"
       - "${N8N_DNS_SECONDARY:-185.55.225.25}"
     ports:
-      - "127.0.0.1:5678:5678"
+      - "127.0.0.1:${N8N_PORT_HOST:-5678}:5678"
     environment:
       GENERIC_TIMEZONE: Asia/Tehran
       TZ: Asia/Tehran
@@ -15,7 +15,8 @@ services:
       N8N_PORT: 5678
       N8N_PROTOCOL: http
       N8N_SECURE_COOKIE: "false"
-      WEBHOOK_URL: http://localhost:5678/
+      WEBHOOK_URL: http://localhost:${N8N_PORT_HOST:-5678}/
+      RESEARCH_SECRET: ${RESEARCH_SECRET:-}
       N8N_BLOCK_ENV_ACCESS_IN_NODE: "false"
       N8N_DIAGNOSTICS_ENABLED: "false"
       N8N_PERSONALIZATION_ENABLED: "false"
@@ -39,5 +40,49 @@ services:
       interval: 15s
       timeout: 5s
       retries: 10
+  postgres:
+    image: postgres:16.15
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: research
+      POSTGRES_USER: research
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-}
+    volumes:
+      - research_pg:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "research", "-d", "research"]
+      interval: 5s
+      retries: 12
+  telegram-bot:
+    image: n8nio/n8n:2.49.7
+    entrypoint: ["node", "/app/index.js"]
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    dns:
+      - "${N8N_DNS_PRIMARY:-185.55.226.26}"
+      - "${N8N_DNS_SECONDARY:-185.55.225.25}"
+    environment:
+      PGHOST: postgres
+      PGUSER: research
+      PGDATABASE: research
+      PGPASSWORD: ${POSTGRES_PASSWORD:-}
+      RESEARCH_SECRET: ${RESEARCH_SECRET:-}
+      TELEGRAM_ADMIN_ID: ${TELEGRAM_ADMIN_ID:-}
+      TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:-}
+      TELEGRAM_CHAT_ID: ${TELEGRAM_CHAT_ID:-}
+      BALE_BOT_TOKEN: ${BALE_BOT_TOKEN:-}
+      BALE_CHAT_ID: ${BALE_CHAT_ID:-}
+      BOT_POLLING: ${BOT_POLLING:-true}
+      DELIVERY_DRY_RUN: ${DELIVERY_DRY_RUN:-false}
+    volumes:
+      - ./telegram-bot:/app:ro
+      - ./database:/database:ro
+    healthcheck:
+      test: ["CMD","node","-e","fetch('http://127.0.0.1:3000/health').then(r=>process.exit(r.ok?0:1))"]
+      interval: 10s
+      retries: 6
 volumes:
+  research_pg:
   n8n_data:
