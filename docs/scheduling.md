@@ -4,11 +4,12 @@
 
 ## Docker Compose
 
-The Windows installer runs the steps below. For Linux or macOS, copy `.env.example` to `.env`, configure the provider and bot, then set `POSTGRES_PASSWORD` and `RESEARCH_SECRET` to **different random secrets**. Run `openssl rand -hex 32` separately for each. Keep existing values when upgrading.
+The Windows installer runs the steps below. For Linux or macOS, copy `.env.example` to `.env`, configure the provider and bot, then set `POSTGRES_PASSWORD` using `openssl rand -hex 32`. Keep existing values when upgrading.
 
-نصب‌کنندهٔ ویندوز مراحل زیر را انجام می‌دهد. در لینوکس یا مک، فایل نمونه را به `.env` کپی و مشخصات سرویس و ربات را وارد کنید. برای هر یک از دو متغیر بالا با دستور `openssl rand -hex 32` یک مقدار تصادفی جداگانه بسازید. هنگام ارتقا مقادیر فعلی را نگه دارید.
+نصب‌کنندهٔ ویندوز مراحل زیر را انجام می‌دهد. در لینوکس یا مک، فایل نمونه را به `.env` کپی و مشخصات سرویس و ربات را وارد کنید. برای رمز پایگاه داده با دستور `openssl rand -hex 32` یک مقدار تصادفی جداگانه بسازید. هنگام ارتقا مقادیر فعلی را نگه دارید.
 
 ```sh
+# V2 upgrades only, before replacing the old Compose file: docker compose stop telegram-bot
 docker compose up -d --wait
 docker compose cp workflow.json n8n:/tmp/research.json
 docker compose cp workflows/scheduler.json n8n:/tmp/scheduler.json
@@ -16,6 +17,12 @@ docker compose exec -T n8n n8n import:workflow --input=/tmp/research.json
 docker compose exec -T n8n n8n publish:workflow --id=AcademicResearch01
 docker compose exec -T n8n n8n import:workflow --input=/tmp/scheduler.json
 docker compose exec -T n8n n8n publish:workflow --id=ResearchScheduler02
+docker compose cp workflows/telegram.json n8n:/tmp/telegram.json
+docker compose cp workflows/delivery.json n8n:/tmp/delivery.json
+docker compose exec -T n8n n8n import:workflow --input=/tmp/telegram.json
+docker compose exec -T n8n n8n publish:workflow --id=ResearchTelegram03
+docker compose exec -T n8n n8n import:workflow --input=/tmp/delivery.json
+docker compose exec -T n8n n8n publish:workflow --id=ResearchDelivery04
 docker compose restart n8n
 docker compose ps
 ```

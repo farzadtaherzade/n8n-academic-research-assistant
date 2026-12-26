@@ -45,4 +45,35 @@
 | Claim Due Runs | Locks one queued or overdue topic in PostgreSQL and advances an overdue schedule once, skipping missed intervals | قفل یک موضوع در پایگاه داده و جبران همه نوبت‌های ازدست‌رفته آن با یک اجرا |
 | Topic Ready | Ends idle ticks | پایان اجرا در صورت خالی بودن صف |
 | Run Academic Research | Calls AcademicResearch01 and waits for its result | فراخوانی گردش‌کار اصلی و انتظار برای نتیجه |
+| Prepare Outcome | Associates the research report with its job | اتصال گزارش به شناسهٔ اجرا |
 | Record Run Outcome | Saves the result, coverage and delivery queue or records a failure | ثبت نتیجه، وضعیت منابع و صف ارسال یا خطا |
+
+## Telegram Controller · پنل تلگرام
+
+| Node | Role | عملکرد |
+|---|---|---|
+| Private Telegram Updates | Long polling while published, no inbound webhook | دریافت پیام بدون وب‌هوک |
+| Owner and Command Router | Check private sender and select a branch | بررسی مدیر و انتخاب مسیر |
+| Dashboard and Settings | Home, preferences and help | پیشخوان، تنظیمات و راهنما |
+| Manage Topics and Run Now | List topics, pause, delete or queue | فهرست، توقف، حذف یا اجرا |
+| Schedule and Time Picker | Create or edit schedules | ساخت و ویرایش برنامه |
+| Manage Academic Sources | Pin databases, journals and papers | مدیریت پایگاه، مجله و مقاله |
+| Library and History | Browse summaries and delivery history | مرور خلاصه و تاریخچه |
+| Update Existing Menu | Choose edit or new message | انتخاب نوع پاسخ |
+| Edit Telegram Menu | Replace button panel in place | ویرایش منوی فعلی |
+| Send Telegram Menu | Reply to a typed message | پاسخ به پیام متنی |
+
+## Delivery Manager · ارسال گزارش
+
+| Node | Role | عملکرد |
+|---|---|---|
+| Report Queue | Watch for due messages | بررسی صف |
+| Reserve Next Delivery | Lock a single message | رزرو پیام |
+| Telegram Destination | Select channel | انتخاب مقصد |
+| Send Scheduled Telegram | Send the current part via Telegram | ارسال بخش فعلی به تلگرام |
+| Send Scheduled Bale | Send the current part via Bale | ارسال بخش فعلی به بله |
+| Record Delivery Status | Track receipt, retry or hold | ثبت وضعیت و تلاش مجدد |
+
+The controller and delivery triggers run only when published. Manual trigger tests do not poll or send. Restart n8n after changing local node code.
+
+تریگر ربات و ارسال پس از انتشار کار می‌کنند. تست دستی تریگر پیام نمی‌فرستد. پس از تغییر کد نودها n8n را دوباره راه‌اندازی کنید.

@@ -16,7 +16,16 @@ services:
       N8N_PROTOCOL: http
       N8N_SECURE_COOKIE: "false"
       WEBHOOK_URL: http://localhost:${N8N_PORT_HOST:-5678}/
-      RESEARCH_SECRET: ${RESEARCH_SECRET:-}
+      N8N_CUSTOM_EXTENSIONS: /app
+      PGHOST: postgres
+      PGUSER: research
+      PGDATABASE: research
+      PGPASSWORD: ${POSTGRES_PASSWORD:-}
+      TELEGRAM_ADMIN_ID: ${TELEGRAM_ADMIN_ID:-}
+      BOT_POLLING: ${BOT_POLLING:-true}
+      DELIVERY_DRY_RUN: ${DELIVERY_DRY_RUN:-false}
+      IEEE_ENABLED: ${IEEE_API_KEY:+true}
+      SCOPUS_ENABLED: ${SCOPUS_API_KEY:+true}
       TELEGRAM_PROXY: ${TELEGRAM_PROXY:-}
       ACADEMIC_PROXY: ${ACADEMIC_PROXY:-}
       N8N_BLOCK_ENV_ACCESS_IN_NODE: "false"
@@ -37,6 +46,8 @@ services:
       BALE_CHAT_ID: ${BALE_CHAT_ID:-}
     volumes:
       - n8n_data:/home/node/.n8n
+      - ./n8n-nodes:/app:ro
+      - ./database:/database:ro
     healthcheck:
       test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:5678/healthz').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
       interval: 15s
@@ -55,41 +66,7 @@ services:
       test: ["CMD", "pg_isready", "-U", "research", "-d", "research"]
       interval: 5s
       retries: 12
-  telegram-bot:
-    image: n8nio/n8n:2.49.7
-    entrypoint: ["node", "/app/index.js"]
-    restart: unless-stopped
-    depends_on:
-      postgres:
-        condition: service_healthy
-    dns:
-      - "${N8N_DNS_PRIMARY:-185.55.226.26}"
-      - "${N8N_DNS_SECONDARY:-185.55.225.25}"
-    environment:
-      PGHOST: postgres
-      PGUSER: research
-      PGDATABASE: research
-      PGPASSWORD: ${POSTGRES_PASSWORD:-}
-      HTTPS_PROXY: ${TELEGRAM_PROXY:-}
-      NO_PROXY: "localhost,127.0.0.1,tapi.bale.ai,postgres,n8n,telegram-bot"
-      NODE_USE_ENV_PROXY: "1"
-      IEEE_ENABLED: ${IEEE_API_KEY:+true}
-      SCOPUS_ENABLED: ${SCOPUS_API_KEY:+true}
-      RESEARCH_SECRET: ${RESEARCH_SECRET:-}
-      TELEGRAM_ADMIN_ID: ${TELEGRAM_ADMIN_ID:-}
-      TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:-}
-      TELEGRAM_CHAT_ID: ${TELEGRAM_CHAT_ID:-}
-      BALE_BOT_TOKEN: ${BALE_BOT_TOKEN:-}
-      BALE_CHAT_ID: ${BALE_CHAT_ID:-}
-      BOT_POLLING: ${BOT_POLLING:-true}
-      DELIVERY_DRY_RUN: ${DELIVERY_DRY_RUN:-false}
-    volumes:
-      - ./telegram-bot:/app:ro
-      - ./database:/database:ro
-    healthcheck:
-      test: ["CMD","node","-e","fetch('http://127.0.0.1:3000/health').then(r=>process.exit(r.ok?0:1))"]
-      interval: 10s
-      retries: 6
+
 volumes:
   research_pg:
   n8n_data:

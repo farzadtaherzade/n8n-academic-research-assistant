@@ -26,30 +26,14 @@
     {
       "id": "claim-due-runs",
       "name": "Claim Due Runs",
-      "type": "n8n-nodes-base.httpRequest",
-      "typeVersion": 4.2,
+      "type": "CUSTOM.researchAction",
+      "typeVersion": 1,
       "position": [
         250,
         0
       ],
       "parameters": {
-        "method": "POST",
-        "url": "http://telegram-bot:3000/claim",
-        "sendHeaders": true,
-        "headerParameters": {
-          "parameters": [
-            {
-              "name": "X-Research-Key",
-              "value": "={{ $env.RESEARCH_SECRET }}"
-            }
-          ]
-        },
-        "sendBody": true,
-        "specifyBody": "json",
-        "jsonBody": "{}",
-        "options": {
-          "timeout": 30000
-        }
+        "operation": "claim"
       }
     },
     {
@@ -105,32 +89,29 @@
       "onError": "continueRegularOutput"
     },
     {
-      "id": "record-run-outcome",
-      "name": "Record Run Outcome",
-      "type": "n8n-nodes-base.httpRequest",
-      "typeVersion": 4.2,
+      "id": "prepare-outcome",
+      "name": "Prepare Outcome",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
       "position": [
         1000,
         0
       ],
       "parameters": {
-        "method": "POST",
-        "url": "http://telegram-bot:3000/finish",
-        "sendHeaders": true,
-        "headerParameters": {
-          "parameters": [
-            {
-              "name": "X-Research-Key",
-              "value": "={{ $env.RESEARCH_SECRET }}"
-            }
-          ]
-        },
-        "sendBody": true,
-        "specifyBody": "json",
-        "jsonBody": "={{ {job:$('Claim Due Runs').first().json.job,execution:$execution.id,report:$json} }}",
-        "options": {
-          "timeout": 30000
-        }
+        "jsCode": "return [{json:{job:$('Claim Due Runs').first().json.job,execution:$execution.id,report:$input.first().json}}]"
+      }
+    },
+    {
+      "id": "record-run-outcome",
+      "name": "Record Run Outcome",
+      "type": "CUSTOM.researchAction",
+      "typeVersion": 1,
+      "position": [
+        1250,
+        0
+      ],
+      "parameters": {
+        "operation": "finish"
       },
       "retryOnFail": true,
       "maxTries": 3,
@@ -175,9 +156,20 @@
       "main": [
         [
           {
+            "node": "Prepare Outcome",
+            "index": 0,
+            "type": "main"
+          }
+        ]
+      ]
+    },
+    "Prepare Outcome": {
+      "main": [
+        [
+          {
             "node": "Record Run Outcome",
-            "type": "main",
-            "index": 0
+            "index": 0,
+            "type": "main"
           }
         ]
       ]

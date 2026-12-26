@@ -21,8 +21,8 @@ test('an all-seen schedule takes the empty branch',()=>{
   assert.equal(filter(true,['doi:0'],1).candidates.length,0)
   assert.throws(()=>filter(false,[],0),/No eligible/)
 })
-test('both workflow graphs have unique nodes and valid edges',()=>{
-  for(const w of [workflow,require('../workflows/scheduler.json')]){
+test('all workflow graphs have unique nodes and valid edges',()=>{
+  for(const w of [workflow,require('../workflows/scheduler.json'),require('../workflows/telegram.json'),require('../workflows/delivery.json')]){
     const names=new Set(w.nodes.map(n=>n.name))
     assert.equal(names.size,w.nodes.length)
     for(const [name,links] of Object.entries(w.connections)){

@@ -96,31 +96,37 @@ async function finish(q,{job,execution,report={}}) {
   return {status,partial:Object.values(report.sourceStatus||{}).includes('failed'),found:papers.length}
 }
 
-async function api(c,method,payload) {
-  const host=c==='telegram'?'api.telegram.org':'tapi.bale.ai'
-  const token=env[c.toUpperCase()+'_BOT_TOKEN']
-  const res=await fetch('https://'+host+'/bot'+token+'/'+method,{method:'POST',
-    headers:{'content-type':'application/json'},body:JSON.stringify(payload),signal:AbortSignal.timeout(45000)})
-  return res.json()
-}
-
-async function deliver(send=api) {
+const {api}=require('./transport')
+async function reserve() {
+  await pool.query("UPDATE deliveries SET status='unknown' WHERE status='sending' AND updated<now()-interval '3 minutes'")
   const [d]=await pool.query(`UPDATE deliveries SET status='sending',updated=now() WHERE id=(
     SELECT id FROM deliveries WHERE status='pending' AND next_try<=now() ORDER BY next_try,id LIMIT 1 FOR UPDATE SKIP LOCKED)
     RETURNING *`).then(x=>x.rows)
-  if(!d) return
-  const {method,...body}=d.messages[d.cursor_pos]
+  if(!d)return
+  const {messages,...delivery}=d
+  return {...delivery,message:messages[d.cursor_pos],total:messages.length}
+}
+async function sendPart(d,send=api){
+  const {method,...body}=d.message
   let response
   try {
     response=env.DELIVERY_DRY_RUN==='true' && send===api ? {ok:true} :
       await send(d.channel,method,{chat_id:d.recipient,...body})
   } catch { response={} }
+  return response
+}
+async function record(d,response){
   const pos=d.cursor_pos+Number(!!response.ok)
   const tries=response.ok?0:d.attempts+1
-  const status=response.ok?(pos===d.messages.length?'sent':'pending'):
+  const status=response.ok?(pos===d.total?'sent':'pending'):
     response.ok!==false?'unknown':tries>=4?'failed':'pending'
   const delay=Math.max(Number(response.parameters?.retry_after)||0,tries?30*2**(tries-1):2)
   await pool.query(`UPDATE deliveries SET cursor_pos=$1,status=$2,attempts=$3,
-    next_try=now()+$4*interval '1 second',updated=now() WHERE id=$5`,[pos,status,tries,delay,d.id])
+    next_try=now()+$4*interval '1 second',updated=now() WHERE id=$5 AND status='sending' AND cursor_pos=$6`,[pos,status,tries,delay,d.id,d.cursor_pos])
+  return {id:d.id,status,position:pos}
 }
-module.exports={pool,transaction,claim,finish,configured,api,deliver}
+async function deliver(send=api){
+  const d=await reserve()
+  if(d) return record(d,await sendPart(d,send))
+}
+module.exports={pool,transaction,claim,finish,configured,api,deliver,reserve,sendPart,record}

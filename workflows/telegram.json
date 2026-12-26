@@ -1,0 +1,288 @@
+{
+  "id": "ResearchTelegram03",
+  "name": "Academic Research • Telegram Controller",
+  "nodes": [
+    {
+      "id": "private-telegram-updates",
+      "name": "Private Telegram Updates",
+      "type": "CUSTOM.researchTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "source": "telegram"
+      }
+    },
+    {
+      "id": "owner-and-command-router",
+      "name": "Owner and Command Router",
+      "type": "CUSTOM.researchRouter",
+      "typeVersion": 1,
+      "position": [
+        260,
+        0
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "dashboard-and-settings",
+      "name": "Dashboard and Settings",
+      "type": "CUSTOM.researchAction",
+      "typeVersion": 1,
+      "position": [
+        540,
+        -360
+      ],
+      "parameters": {
+        "operation": "menu"
+      }
+    },
+    {
+      "id": "manage-topics-and-run-now",
+      "name": "Manage Topics and Run Now",
+      "type": "CUSTOM.researchAction",
+      "typeVersion": 1,
+      "position": [
+        540,
+        -180
+      ],
+      "parameters": {
+        "operation": "topics"
+      }
+    },
+    {
+      "id": "schedule-and-time-picker",
+      "name": "Schedule and Time Picker",
+      "type": "CUSTOM.researchAction",
+      "typeVersion": 1,
+      "position": [
+        540,
+        0
+      ],
+      "parameters": {
+        "operation": "schedule"
+      }
+    },
+    {
+      "id": "manage-academic-sources",
+      "name": "Manage Academic Sources",
+      "type": "CUSTOM.researchAction",
+      "typeVersion": 1,
+      "position": [
+        540,
+        180
+      ],
+      "parameters": {
+        "operation": "sources"
+      }
+    },
+    {
+      "id": "library-and-history",
+      "name": "Library and History",
+      "type": "CUSTOM.researchAction",
+      "typeVersion": 1,
+      "position": [
+        540,
+        360
+      ],
+      "parameters": {
+        "operation": "library"
+      }
+    },
+    {
+      "id": "update-existing-menu",
+      "name": "Update Existing Menu",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        850,
+        0
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "condition-13",
+              "leftValue": "={{ !!$json.message_id }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "edit-telegram-menu",
+      "name": "Edit Telegram Menu",
+      "type": "CUSTOM.researchAction",
+      "typeVersion": 1,
+      "position": [
+        1120,
+        -100
+      ],
+      "parameters": {
+        "operation": "edit"
+      }
+    },
+    {
+      "id": "send-telegram-menu",
+      "name": "Send Telegram Menu",
+      "type": "CUSTOM.researchAction",
+      "typeVersion": 1,
+      "position": [
+        1120,
+        100
+      ],
+      "parameters": {
+        "operation": "reply"
+      }
+    }
+  ],
+  "active": false,
+  "connections": {
+    "Private Telegram Updates": {
+      "main": [
+        [
+          {
+            "node": "Owner and Command Router",
+            "index": 0,
+            "type": "main"
+          }
+        ]
+      ]
+    },
+    "Owner and Command Router": {
+      "main": [
+        [
+          {
+            "node": "Dashboard and Settings",
+            "index": 0,
+            "type": "main"
+          }
+        ],
+        [
+          {
+            "node": "Manage Topics and Run Now",
+            "index": 0,
+            "type": "main"
+          }
+        ],
+        [
+          {
+            "node": "Schedule and Time Picker",
+            "index": 0,
+            "type": "main"
+          }
+        ],
+        [
+          {
+            "node": "Manage Academic Sources",
+            "index": 0,
+            "type": "main"
+          }
+        ],
+        [
+          {
+            "node": "Library and History",
+            "index": 0,
+            "type": "main"
+          }
+        ]
+      ]
+    },
+    "Dashboard and Settings": {
+      "main": [
+        [
+          {
+            "node": "Update Existing Menu",
+            "index": 0,
+            "type": "main"
+          }
+        ]
+      ]
+    },
+    "Manage Topics and Run Now": {
+      "main": [
+        [
+          {
+            "node": "Update Existing Menu",
+            "index": 0,
+            "type": "main"
+          }
+        ]
+      ]
+    },
+    "Schedule and Time Picker": {
+      "main": [
+        [
+          {
+            "node": "Update Existing Menu",
+            "index": 0,
+            "type": "main"
+          }
+        ]
+      ]
+    },
+    "Manage Academic Sources": {
+      "main": [
+        [
+          {
+            "node": "Update Existing Menu",
+            "index": 0,
+            "type": "main"
+          }
+        ]
+      ]
+    },
+    "Library and History": {
+      "main": [
+        [
+          {
+            "node": "Update Existing Menu",
+            "index": 0,
+            "type": "main"
+          }
+        ]
+      ]
+    },
+    "Update Existing Menu": {
+      "main": [
+        [
+          {
+            "node": "Edit Telegram Menu",
+            "index": 0,
+            "type": "main"
+          }
+        ],
+        [
+          {
+            "node": "Send Telegram Menu",
+            "index": 0,
+            "type": "main"
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "saveDataSuccessExecution": "none",
+    "saveDataErrorExecution": "none",
+    "timezone": "Asia/Tehran",
+    "saveManualExecutions": false
+  }
+}

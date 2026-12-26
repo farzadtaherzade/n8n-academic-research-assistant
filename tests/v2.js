@@ -1,16 +1,20 @@
-// Run via docker compose exec -T telegram-bot node < tests/v2.js
+// Run via docker compose exec -T n8n node < tests/v2.js
 const assert=require('node:assert/strict')
 const schema='test_'+Date.now()
 Object.assign(process.env,{PGOPTIONS:'-c search_path='+schema,TELEGRAM_ADMIN_ID:'101',
   TELEGRAM_CHAT_ID:'101',TELEGRAM_BOT_TOKEN:'test',BALE_CHAT_ID:'102',BALE_BOT_TOKEN:'test'})
 const {pool,transaction,claim,finish,deliver}=require('/app/research')
-const {dashboard}=require('/app/dashboard')
+const {route}=require('/app/ResearchRouter.node')
+const {executeAction}=require('/app/ResearchAction.node')
 const sql=async(q,args)=>(await pool.query(q,args)).rows
 let seq=0
-function tap(data,from=101,typed=false) {
+async function tap(data,from=101,typed=false) {
   const message={chat:{type:'private',id:from},from:{id:from},text:data}
   const u={update_id:++seq,...(typed||data.startsWith('/')||data.includes(' ')?{message}:{callback_query:{data,message,from:message.from}})}
-  return transaction(q=>dashboard(q,u))
+  u.route=await route(u)
+  if(!u.route)return
+  const result=await executeAction(u.route,u)
+  return result?.reply
 }
 async function run(){
   await sql('CREATE SCHEMA '+schema)
@@ -140,7 +144,7 @@ async function run(){
   assert.equal((await sql('select deleted from topics'))[0].deleted,false)
   await tap('confirm:1')
   assert.equal((await sql('select deleted from topics'))[0].deleted,true)
-  console.log('V2 integration checks passed')
+  console.log('n8n integration checks passed')
 }
 run().catch(e=>{console.error(e);process.exitCode=1}).finally(async()=>{
   await sql('DROP SCHEMA '+schema+' CASCADE')

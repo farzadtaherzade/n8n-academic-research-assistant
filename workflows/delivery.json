@@ -1,0 +1,177 @@
+{
+  "id": "ResearchDelivery04",
+  "name": "Academic Research • Delivery Manager",
+  "nodes": [
+    {
+      "id": "report-queue",
+      "name": "Report Queue",
+      "type": "CUSTOM.researchTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "source": "delivery"
+      }
+    },
+    {
+      "id": "reserve-next-delivery",
+      "name": "Reserve Next Delivery",
+      "type": "CUSTOM.researchAction",
+      "typeVersion": 1,
+      "position": [
+        240,
+        0
+      ],
+      "parameters": {
+        "operation": "reserve"
+      }
+    },
+    {
+      "id": "telegram-destination",
+      "name": "Telegram Destination",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        480,
+        0
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "condition-13",
+              "leftValue": "={{ $json.delivery.channel === 'telegram' }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "send-scheduled-telegram",
+      "name": "Send Scheduled Telegram",
+      "type": "CUSTOM.researchAction",
+      "typeVersion": 1,
+      "position": [
+        740,
+        -100
+      ],
+      "parameters": {
+        "operation": "telegram"
+      }
+    },
+    {
+      "id": "send-scheduled-bale",
+      "name": "Send Scheduled Bale",
+      "type": "CUSTOM.researchAction",
+      "typeVersion": 1,
+      "position": [
+        740,
+        100
+      ],
+      "parameters": {
+        "operation": "bale"
+      }
+    },
+    {
+      "id": "record-delivery-status",
+      "name": "Record Delivery Status",
+      "type": "CUSTOM.researchAction",
+      "typeVersion": 1,
+      "position": [
+        1000,
+        0
+      ],
+      "parameters": {
+        "operation": "record"
+      }
+    }
+  ],
+  "active": false,
+  "connections": {
+    "Report Queue": {
+      "main": [
+        [
+          {
+            "node": "Reserve Next Delivery",
+            "index": 0,
+            "type": "main"
+          }
+        ]
+      ]
+    },
+    "Reserve Next Delivery": {
+      "main": [
+        [
+          {
+            "node": "Telegram Destination",
+            "index": 0,
+            "type": "main"
+          }
+        ]
+      ]
+    },
+    "Telegram Destination": {
+      "main": [
+        [
+          {
+            "node": "Send Scheduled Telegram",
+            "index": 0,
+            "type": "main"
+          }
+        ],
+        [
+          {
+            "node": "Send Scheduled Bale",
+            "index": 0,
+            "type": "main"
+          }
+        ]
+      ]
+    },
+    "Send Scheduled Telegram": {
+      "main": [
+        [
+          {
+            "node": "Record Delivery Status",
+            "index": 0,
+            "type": "main"
+          }
+        ]
+      ]
+    },
+    "Send Scheduled Bale": {
+      "main": [
+        [
+          {
+            "node": "Record Delivery Status",
+            "index": 0,
+            "type": "main"
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "saveDataSuccessExecution": "none",
+    "saveDataErrorExecution": "none",
+    "timezone": "Asia/Tehran",
+    "saveManualExecutions": false
+  }
+}

@@ -22,7 +22,7 @@ notepad .env
 | `TELEGRAM_CHAT_ID` | Report destination. Use your user ID for personal delivery |
 | `BALE_BOT_TOKEN`, `BALE_CHAT_ID` | Optional Bale delivery |
 
-Save the file, then run `.\install.ps1`. The installer generates missing database and service secrets, starts Docker services and publishes both workflows. Keep `.env` private. For upgrades, retain it and back up any workflow edits before importing.
+Save the file, then run `.\install.ps1`. The installer generates a missing database password, starts PostgreSQL and n8n, and publishes four workflows. The Telegram controller and delivery manager use local JavaScript nodes mounted from `n8n-nodes/`. Keep that folder with Compose. Keep `.env` private. For upgrades, retain it and back up any workflow edits before importing.
 
 Open [n8n](http://localhost:5678) and create the owner account. For other platforms or a local proxy, see [setup options](docs/scheduling.md).
 
