@@ -17,6 +17,8 @@ services:
       N8N_SECURE_COOKIE: "false"
       WEBHOOK_URL: http://localhost:${N8N_PORT_HOST:-5678}/
       RESEARCH_SECRET: ${RESEARCH_SECRET:-}
+      TELEGRAM_PROXY: ${TELEGRAM_PROXY:-}
+      ACADEMIC_PROXY: ${ACADEMIC_PROXY:-}
       N8N_BLOCK_ENV_ACCESS_IN_NODE: "false"
       N8N_DIAGNOSTICS_ENABLED: "false"
       N8N_PERSONALIZATION_ENABLED: "false"
@@ -68,6 +70,11 @@ services:
       PGUSER: research
       PGDATABASE: research
       PGPASSWORD: ${POSTGRES_PASSWORD:-}
+      HTTPS_PROXY: ${TELEGRAM_PROXY:-}
+      NO_PROXY: "localhost,127.0.0.1,tapi.bale.ai,postgres,n8n,telegram-bot"
+      NODE_USE_ENV_PROXY: "1"
+      IEEE_ENABLED: ${IEEE_API_KEY:+true}
+      SCOPUS_ENABLED: ${SCOPUS_API_KEY:+true}
       RESEARCH_SECRET: ${RESEARCH_SECRET:-}
       TELEGRAM_ADMIN_ID: ${TELEGRAM_ADMIN_ID:-}
       TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:-}

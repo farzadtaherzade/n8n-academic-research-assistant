@@ -31,3 +31,33 @@ test('both workflow graphs have unique nodes and valid edges',()=>{
     }
   }
 })
+
+test('incomplete AI output gets one compact retry with original evidence only',()=>{
+  const find=name=>workflow.nodes.find(n=>n.name===name)
+  const validate=new Function('$input',find('Validate AI Format').parameters.jsCode)
+  const check=json=>validate({first:()=>({json})})[0].json.complete
+  assert.equal(find('Complete AI Response').parameters.conditions.conditions[0].leftValue,'={{ $json.complete }}')
+  const result=(content,finish_reason='stop')=>({choices:[{finish_reason,message:{content}}]})
+  const valid=JSON.stringify({synthesis:'No eligible papers',papers:[]})
+  assert.equal(check(result(valid)),true)
+  assert.equal(check(result(valid,'length')),false)
+  assert.equal(check(result('invalid')),false)
+  assert.equal(check(result('{}')),false)
+  const retry=find('Retry Incomplete Report')
+  const body=new Function('$','$env','return '+retry.parameters.jsonBody.slice(3,-2))
+  const data={topic:'test',count:1,language:'Persian',candidates:Array.from({length:10},(_,i)=>({id:i,title:'Paper',abstract:'Example'}))}
+  const request=body(()=>({first:()=>({json:data})}),{AI_MODEL:'test'})
+  assert.equal(JSON.parse(request.messages[1].content).candidates.length,4)
+  assert.equal(workflow.connections[retry.name].main[0][0].node,'Build Research Report')
+})
+
+test('a truncated search plan uses only the validated topic as fallback',()=>{
+  const plan=new Function('$input','$',workflow.nodes.find(n=>n.name==='Search Plan').parameters.jsCode)
+  const request={topic:'Solar energy forecasting',translation:'Persian'}
+  for(const content of ['invalid','{}','null','{"query":7}']){
+    const [item]=plan({first:()=>({json:{choices:[{message:{content}}]}})},()=>({first:()=>({json:request})}))
+    assert.equal(item.json.queryOrigin,'topic')
+    assert.equal(item.json.query,request.topic)
+    assert.equal(item.json.language,'Persian')
+  }
+})

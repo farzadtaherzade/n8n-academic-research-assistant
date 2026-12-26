@@ -149,7 +149,7 @@
         110
       ],
       "parameters": {
-        "jsCode": "const response=$input.first().json;\nlet plan;\ntry { plan=JSON.parse(response.choices[0].message.content.replace(/^\\s*```(?:json)?\\s*|\\s*```\\s*$/g,'')); } catch (_) { throw new Error('AI did not produce a valid search plan. Check AI API settings.'); }\nconst request=$('Validate Request').first().json;\nconst cleanQuery = value => String(value ?? '').trim().replace(/[^\\p{L}\\p{N}\\s-]/gu,' ').replace(/\\s+/g,' ').slice(0,180);\nconst query=cleanQuery(plan.query);\nif(!query)throw new Error('AI search plan contained no search keywords.');\nconst knownDisciplines=['engineering','medicine','education','social_sciences','natural_sciences','economics','humanities','general'];\nconst knownSources=['crossref','openalex','semantic_scholar','doaj','europe_pmc','eric','ieee','scopus'];\nconst disciplines=[...new Set((Array.isArray(plan.disciplines)?plan.disciplines:[]).filter(x=>knownDisciplines.includes(x)))];\nconst preferredSources=[...new Set((Array.isArray(plan.preferred_sources)?plan.preferred_sources:[]).filter(x=>knownSources.includes(x)))];\nconst sourceQueries={};\nfor(const id of knownSources){const value=cleanQuery(plan.source_queries?.[id]);if(value)sourceQueries[id]=value;}\nreturn [{json:{...request,query,topic:String(plan.topic||request.topic).slice(0,500),language:request.translation||String(plan.language||'English').slice(0,100),disciplines,preferredSources,sourceQueries}}];"
+        "jsCode": "const response=$input.first().json;\nlet plan;\ntry { plan=JSON.parse(response.choices[0].message.content.replace(/^\\s*```(?:json)?\\s*|\\s*```\\s*$/g,'')); } catch (_) { plan={}; }\nconst request=$('Validate Request').first().json;\nconst cleanQuery = value => String(value ?? '').trim().replace(/[^\\p{L}\\p{N}\\s-]/gu,' ').replace(/\\s+/g,' ').slice(0,180);\n// A truncated model response must not block a literal search of the topic.\nif(!plan||typeof plan!=='object'||Array.isArray(plan))plan={};\nconst planned=typeof plan.query==='string'?cleanQuery(plan.query).trim():'';\nconst query=planned||cleanQuery(request.topic).trim().split(' ').slice(0,12).join(' ');\nif(!query)throw new Error('AI search plan contained no search keywords.');\nconst knownDisciplines=['engineering','medicine','education','social_sciences','natural_sciences','economics','humanities','general'];\nconst knownSources=['crossref','openalex','semantic_scholar','doaj','europe_pmc','eric','ieee','scopus'];\nconst disciplines=[...new Set((Array.isArray(plan.disciplines)?plan.disciplines:[]).filter(x=>knownDisciplines.includes(x)))];\nconst preferredSources=[...new Set((Array.isArray(plan.preferred_sources)?plan.preferred_sources:[]).filter(x=>knownSources.includes(x)))];\nconst sourceQueries={};\nfor(const id of knownSources){const value=cleanQuery(plan.source_queries?.[id]);if(value)sourceQueries[id]=value;}\nreturn [{json:{...request,query,queryOrigin:planned?\"model\":\"topic\",topic:String(plan.topic||request.topic).slice(0,500),language:request.translation||String(plan.language||'English').slice(0,100),disciplines,preferredSources,sourceQueries}}];"
       }
     },
     {
@@ -224,7 +224,7 @@
         110
       ],
       "parameters": {
-        "jsCode": "const plan=$input.first().json;\nconst topic=(plan.topic+' '+plan.query).toLowerCase();\nconst disciplines=new Set(plan.disciplines||[]);\nif(/\\b(health|medic|patient|clinic|disease|cancer|biolog|therapy|pharma|surgery|biomedical|epidemiolog|psychiatr|nursing|genom|hospital)/i.test(topic)) disciplines.add('medicine');\nif(/\\b(teach|educat|student|school|curricul|pedagog|classroom|literacy)/i.test(topic)) disciplines.add('education');\nif(/\\b(engineer|robot|comput|neural|deep learning|machine learning|cyber|electr|artificial intelligence|software|algorithm|network|telecommunicat)/i.test(topic)) disciplines.add('engineering');\nconst preferred=new Set(plan.preferredSources||[]);\nconst engineering=disciplines.has('engineering');\nconst selected=new Set(['crossref','openalex','doaj','semantic_scholar']);\nif(disciplines.has('medicine')||preferred.has('europe_pmc'))selected.add('europe_pmc');\nif(disciplines.has('education')||preferred.has('eric'))selected.add('eric');\nif((engineering||preferred.has('ieee'))&&plan.ieeeConfigured)selected.add('ieee');\nif(plan.scopusConfigured)selected.add('scopus');\nconst encode=params=>Object.entries(params).map(([k,v])=>encodeURIComponent(k)+'='+encodeURIComponent(v)).join('&');\nconst getUrl=(base,params)=>base+'?'+encode(params);\nconst queries=plan.sourceQueries||{};\nconst limit=15;\nconst sources={\n  crossref:{label:'Crossref',url:q=>getUrl('https://api.crossref.org/works',{'query.bibliographic':q,filter:'type:journal-article,'+(engineering?'type:proceedings-article,':'')+'has-abstract:true',rows:limit})},\n  openalex:{label:'OpenAlex',url:q=>getUrl('https://api.openalex.org/works',{search:q,filter:'has_abstract:true,is_retracted:false,type:article|review',per_page:limit,select:'id,doi,title,publication_year,primary_location,authorships,abstract_inverted_index,cited_by_count,is_retracted,type'})},\n  doaj:{label:'DOAJ',url:q=>getUrl('https://doaj.org/api/search/articles/'+encodeURIComponent(q),{pageSize:limit})},\n  semantic_scholar:{label:'Semantic Scholar',url:q=>getUrl('https://api.semanticscholar.org/graph/v1/paper/search',{query:q,limit:10,fields:'title,abstract,year,authors,externalIds,publicationVenue,journal,publicationTypes,url,citationCount',publicationTypes:engineering?'JournalArticle,Conference,Review':'JournalArticle,Review'})},\n  europe_pmc:{label:'Europe PMC / PubMed',url:q=>getUrl('https://www.ebi.ac.uk/europepmc/webservices/rest/search',{query:q+' AND SRC:MED AND HAS_ABSTRACT:Y NOT PUB_TYPE:\"retracted publication\"',format:'json',resultType:'core',pageSize:limit})},\n  eric:{label:'ERIC',url:q=>getUrl('https://api.ies.ed.gov/eric/',{search:q+' AND peerreviewed:T AND publicationtype:\"Journal Articles\"',format:'json',rows:limit,fields:'id,title,author,source,publicationdateyear,description,peerreviewed,publicationtype,publisher,url'})},\n  ieee:{label:'IEEE Xplore',url:q=>getUrl('https://ieeexploreapi.ieee.org/api/v1/search/articles',{querytext:q,format:'json',max_records:limit,start_record:1})},\n  scopus:{label:'Scopus',url:q=>getUrl('https://api.elsevier.com/content/search/scopus',{query:'TITLE-ABS-KEY('+q+') AND (DOCTYPE(ar) OR DOCTYPE(re)'+(engineering?' OR DOCTYPE(cp)':'')+')',view:'COMPLETE',count:limit})}\n};\n// The AI chooses which disciplinary databases are relevant and can tailor search keywords.\n// Endpoints are controlled by this catalog. New publishers are discovered through returned paper metadata.\nconst autoTargets=[...selected].map(source=>{\n  const query=queries[source]||plan.query;\n  return {source,key:source,label:sources[source].label,query,url:sources[source].url(query),disciplines:[...disciplines],engineering};\n});\nconst manuallyEntered=[plan.articleLinksOrDOIs,plan.additionalArticles].filter(Boolean).join('\\n').split(/[,\\s]+/).map(x=>x.trim()).filter(Boolean);\nconst manualInputs=[...new Set(manuallyEntered)];\nif(manualInputs.length>5)throw new Error('Enter up to 5 manual article links or DOIs per request.');\nconst manualTargets=[],manualSkipped=[];\nconst oaFields='id,doi,title,publication_year,primary_location,authorships,abstract_inverted_index,cited_by_count,is_retracted,type';\nconst ssFields='title,abstract,year,authors,externalIds,publicationVenue,journal,publicationTypes,url,citationCount';\nconst addManual=(source,input,index,url)=>manualTargets.push({source,key:'manual_'+source+'_'+index,label:sources[source].label,query:input,manualInput:input,url,disciplines:[...disciplines],engineering:true});\nfor(const [index,input] of manualInputs.entries()){\n  let decoded=input;\n  try{decoded=decodeURIComponent(input);}catch(_){}\n  const doi=decoded.match(/(?:^|\\/|doi:\\s*)(10\\.\\d{4,9}\\/[^\\s?#]+)/i)?.[1];\n  if(doi){\n    addManual('crossref',input,index,'https://api.crossref.org/works/'+encodeURIComponent(doi));\n    addManual('openalex',input,index,getUrl('https://api.openalex.org/works',{filter:'doi:https://doi.org/'+doi,per_page:1,select:oaFields}));\n    addManual('europe_pmc',input,index,getUrl('https://www.ebi.ac.uk/europepmc/webservices/rest/search',{query:'DOI:\\\"'+doi+'\\\" AND SRC:MED AND HAS_ABSTRACT:Y',format:'json',resultType:'core',pageSize:2}));\n    addManual('semantic_scholar',input,index,getUrl('https://api.semanticscholar.org/graph/v1/paper/DOI:'+encodeURIComponent(doi),{fields:ssFields}));\n    continue;\n  }\n  const pmid=decoded.match(/^https?:\\/\\/pubmed\\.ncbi\\.nlm\\.nih\\.gov\\/(\\d+)(?:[\\/?#]|$)/i)?.[1];\n  const pmcid=decoded.match(/^https?:\\/\\/(?:pmc\\.ncbi\\.nlm\\.nih\\.gov|www\\.ncbi\\.nlm\\.nih\\.gov)\\/(?:pmc\\/)?articles\\/(PMC\\d+)(?:[\\/?#]|$)/i)?.[1];\n  if(pmid||pmcid){\n    addManual('europe_pmc',input,index,getUrl('https://www.ebi.ac.uk/europepmc/webservices/rest/search',{query:(pmid?'EXT_ID:'+pmid:'PMCID:'+pmcid)+' AND SRC:MED AND HAS_ABSTRACT:Y',format:'json',resultType:'core',pageSize:2}));\n    continue;\n  }\n  const openalex=decoded.match(/^https?:\\/\\/(?:www\\.)?openalex\\.org\\/(W\\d+)(?:[\\/?#]|$)/i)?.[1];\n  if(openalex){\n    addManual('openalex',input,index,getUrl('https://api.openalex.org/works/'+openalex,{select:oaFields}));\n    continue;\n  }\n  const semantic=decoded.match(/^https?:\\/\\/(?:www\\.)?semanticscholar\\.org\\/paper\\/(?:[^/]+\\/)?([a-f0-9]{40})(?:[\\/?#]|$)/i)?.[1];\n  if(semantic){\n    addManual('semantic_scholar',input,index,getUrl('https://api.semanticscholar.org/graph/v1/paper/'+semantic,{fields:ssFields}));\n    continue;\n  }\n  const ieee=decoded.match(/^https?:\\/\\/ieeexplore\\.ieee\\.org\\/document\\/(\\d+)(?:[\\/?#]|$)/i)?.[1];\n  if(ieee&&plan.ieeeConfigured){\n    addManual('ieee',input,index,getUrl('https://ieeexploreapi.ieee.org/api/v1/search/articles',{article_number:ieee,format:'json',max_records:1}));\n    continue;\n  }\n  manualSkipped.push({input,reason:ieee?'IEEE Xplore API key is required':'Use a DOI, DOI-containing publisher link, PubMed, PMC, OpenAlex or Semantic Scholar article link.'});\n}\nreturn [...manualTargets,...autoTargets].map(target=>({json:{...target,manualSkipped,manualRequested:manualInputs}}));"
+        "jsCode": "const plan=$input.first().json;\nconst topic=(plan.topic+' '+plan.query).toLowerCase();\nconst disciplines=new Set(plan.disciplines||[]);\nif(/\\b(health|medic|patient|clinic|disease|cancer|biolog|therapy|pharma|surgery|biomedical|epidemiolog|psychiatr|nursing|genom|hospital)/i.test(topic)) disciplines.add('medicine');\nif(/\\b(teach|educat|student|school|curricul|pedagog|classroom|literacy)/i.test(topic)) disciplines.add('education');\nif(/\\b(engineer|robot|comput|neural|deep learning|machine learning|cyber|electr|artificial intelligence|software|algorithm|network|telecommunicat)/i.test(topic)) disciplines.add('engineering');\nconst preferred=new Set(plan.preferredSources||[]);\nconst engineering=disciplines.has('engineering');\nconst selected=new Set(['crossref','openalex','doaj','semantic_scholar']);\nif(disciplines.has('medicine')||preferred.has('europe_pmc'))selected.add('europe_pmc');\nif(disciplines.has('education')||preferred.has('eric'))selected.add('eric');\nif((engineering||preferred.has('ieee'))&&plan.ieeeConfigured)selected.add('ieee');\nif(plan.scopusConfigured)selected.add('scopus');\nconst encode=params=>Object.entries(params).map(([k,v])=>encodeURIComponent(k)+'='+encodeURIComponent(v)).join('&');\nconst getUrl=(base,params)=>base+'?'+encode(params);\nconst queries=plan.sourceQueries||{};\nconst limit=15;\nconst sources={\n  crossref:{label:'Crossref',url:q=>getUrl('https://api.crossref.org/works',{'query.bibliographic':q,filter:'type:journal-article,'+(engineering?'type:proceedings-article,':'')+'has-abstract:true',rows:limit})},\n  openalex:{label:'OpenAlex',url:q=>getUrl('https://api.openalex.org/works',{search:q,filter:'has_abstract:true,is_retracted:false,type:article|review',per_page:limit,select:'id,doi,title,publication_year,primary_location,authorships,abstract_inverted_index,cited_by_count,is_retracted,type'})},\n  doaj:{label:'DOAJ',url:q=>getUrl('https://doaj.org/api/search/articles/'+encodeURIComponent(q),{pageSize:limit})},\n  semantic_scholar:{label:'Semantic Scholar',url:q=>getUrl('https://api.semanticscholar.org/graph/v1/paper/search',{query:q,limit:10,fields:'title,abstract,year,authors,externalIds,publicationVenue,journal,publicationTypes,url,citationCount',publicationTypes:engineering?'JournalArticle,Conference,Review':'JournalArticle,Review'})},\n  europe_pmc:{label:'Europe PMC / PubMed',url:q=>getUrl('https://www.ebi.ac.uk/europepmc/webservices/rest/search',{query:q+' AND SRC:MED AND HAS_ABSTRACT:Y NOT PUB_TYPE:\"retracted publication\"',format:'json',resultType:'core',pageSize:limit})},\n  eric:{label:'ERIC',url:q=>getUrl('https://api.ies.ed.gov/eric/',{search:q+' AND peerreviewed:T AND publicationtype:\"Journal Articles\"',format:'json',rows:limit,fields:'id,title,author,source,publicationdateyear,description,peerreviewed,publicationtype,publisher,url'})},\n  ieee:{label:'IEEE Xplore',url:q=>getUrl('https://ieeexploreapi.ieee.org/api/v1/search/articles',{querytext:q,format:'json',max_records:limit,start_record:1})},\n  scopus:{label:'Scopus',url:q=>getUrl('https://api.elsevier.com/content/search/scopus',{query:'TITLE-ABS-KEY('+q+') AND (DOCTYPE(ar) OR DOCTYPE(re)'+(engineering?' OR DOCTYPE(cp)':'')+')',view:'COMPLETE',count:limit})}\n};\n// The AI chooses which disciplinary databases are relevant and can tailor search keywords.\n// Endpoints are controlled by this catalog. New publishers are discovered through returned paper metadata.\n// Optional per-topic additions come only from the internal scheduler.\nlet extras={}\ntry { extras=$('Scheduled Research').first().json.resources||{} } catch {}\nfor(const id of extras.databases||[]){\n  if(!Object.hasOwn(sources,id)||(id==='ieee'&&!plan.ieeeConfigured)||(id==='scopus'&&!plan.scopusConfigured))continue;\n  selected.add(id);\n}\nconst autoTargets=[...selected].map(source=>{\n  const query=queries[source]||plan.query;\n  return {source,key:source,label:sources[source].label,query,url:sources[source].url(query),disciplines:[...disciplines],engineering};\n});\nfor(const issn of extras.journals||[]){\n  if(!/^\\d{4}-\\d{3}[\\dX]$/.test(issn))continue;\n  autoTargets.unshift({source:'crossref',key:'issn_'+issn,label:'Crossref · '+issn,query:plan.query,\n    url:getUrl('https://api.crossref.org/journals/'+issn+'/works',{'query.bibliographic':plan.query,filter:'has-abstract:true',rows:limit}),disciplines:[...disciplines],engineering});\n}\nconst manuallyEntered=[plan.articleLinksOrDOIs,plan.additionalArticles].filter(Boolean).join('\\n').split(/[,\\s]+/).map(x=>x.trim()).filter(Boolean);\nconst manualInputs=[...new Set(manuallyEntered)];\nif(manualInputs.length>5)throw new Error('Enter up to 5 manual article links or DOIs per request.');\nconst manualTargets=[],manualSkipped=[];\nconst oaFields='id,doi,title,publication_year,primary_location,authorships,abstract_inverted_index,cited_by_count,is_retracted,type';\nconst ssFields='title,abstract,year,authors,externalIds,publicationVenue,journal,publicationTypes,url,citationCount';\nconst addManual=(source,input,index,url)=>manualTargets.push({source,key:'manual_'+source+'_'+index,label:sources[source].label,query:input,manualInput:input,url,disciplines:[...disciplines],engineering:true});\nfor(const [index,input] of manualInputs.entries()){\n  let decoded=input;\n  try{decoded=decodeURIComponent(input);}catch(_){}\n  const doi=decoded.match(/(?:^|\\/|doi:\\s*)(10\\.\\d{4,9}\\/[^\\s?#]+)/i)?.[1];\n  if(doi){\n    addManual('crossref',input,index,'https://api.crossref.org/works/'+encodeURIComponent(doi));\n    addManual('openalex',input,index,getUrl('https://api.openalex.org/works',{filter:'doi:https://doi.org/'+doi,per_page:1,select:oaFields}));\n    addManual('europe_pmc',input,index,getUrl('https://www.ebi.ac.uk/europepmc/webservices/rest/search',{query:'DOI:\\\"'+doi+'\\\" AND SRC:MED AND HAS_ABSTRACT:Y',format:'json',resultType:'core',pageSize:2}));\n    addManual('semantic_scholar',input,index,getUrl('https://api.semanticscholar.org/graph/v1/paper/DOI:'+encodeURIComponent(doi),{fields:ssFields}));\n    continue;\n  }\n  const pmid=decoded.match(/^https?:\\/\\/pubmed\\.ncbi\\.nlm\\.nih\\.gov\\/(\\d+)(?:[\\/?#]|$)/i)?.[1];\n  const pmcid=decoded.match(/^https?:\\/\\/(?:pmc\\.ncbi\\.nlm\\.nih\\.gov|www\\.ncbi\\.nlm\\.nih\\.gov)\\/(?:pmc\\/)?articles\\/(PMC\\d+)(?:[\\/?#]|$)/i)?.[1];\n  if(pmid||pmcid){\n    addManual('europe_pmc',input,index,getUrl('https://www.ebi.ac.uk/europepmc/webservices/rest/search',{query:(pmid?'EXT_ID:'+pmid:'PMCID:'+pmcid)+' AND SRC:MED AND HAS_ABSTRACT:Y',format:'json',resultType:'core',pageSize:2}));\n    continue;\n  }\n  const openalex=decoded.match(/^https?:\\/\\/(?:www\\.)?openalex\\.org\\/(W\\d+)(?:[\\/?#]|$)/i)?.[1];\n  if(openalex){\n    addManual('openalex',input,index,getUrl('https://api.openalex.org/works/'+openalex,{select:oaFields}));\n    continue;\n  }\n  const semantic=decoded.match(/^https?:\\/\\/(?:www\\.)?semanticscholar\\.org\\/paper\\/(?:[^/]+\\/)?([a-f0-9]{40})(?:[\\/?#]|$)/i)?.[1];\n  if(semantic){\n    addManual('semantic_scholar',input,index,getUrl('https://api.semanticscholar.org/graph/v1/paper/'+semantic,{fields:ssFields}));\n    continue;\n  }\n  const ieee=decoded.match(/^https?:\\/\\/ieeexplore\\.ieee\\.org\\/document\\/(\\d+)(?:[\\/?#]|$)/i)?.[1];\n  if(ieee&&plan.ieeeConfigured){\n    addManual('ieee',input,index,getUrl('https://ieeexploreapi.ieee.org/api/v1/search/articles',{article_number:ieee,format:'json',max_records:1}));\n    continue;\n  }\n  manualSkipped.push({input,reason:ieee?'IEEE Xplore API key is required':'Use a DOI, DOI-containing publisher link, PubMed, PMC, OpenAlex or Semantic Scholar article link.'});\n}\nreturn [...manualTargets,...autoTargets].map(target=>({json:{...target,manualSkipped,manualRequested:manualInputs}}));"
       }
     },
     {
@@ -244,14 +244,15 @@
         "specifyHeaders": "json",
         "jsonHeaders": "={{ JSON.stringify($json.source === 'openalex' && $env.OPENALEX_API_KEY ? {Accept:'application/json',Authorization:'Bearer '+$env.OPENALEX_API_KEY} : $json.source === 'semantic_scholar' && $env.SEMANTIC_SCHOLAR_API_KEY ? {Accept:'application/json','x-api-key':$env.SEMANTIC_SCHOLAR_API_KEY} : $json.source === 'scopus' ? {Accept:'application/json','X-ELS-APIKey':$env.SCOPUS_API_KEY,...($env.SCOPUS_INST_TOKEN?{'X-ELS-Insttoken':$env.SCOPUS_INST_TOKEN}:{})} : {Accept:'application/json'}) }}",
         "options": {
-          "timeout": 25000,
+          "timeout": 40000,
           "response": {
             "response": {
               "fullResponse": true,
               "neverError": true,
               "responseFormat": "json"
             }
-          }
+          },
+          "proxy": "={{ $env.ACADEMIC_PROXY || '' }}"
         }
       }
     },
@@ -295,7 +296,7 @@
         "method": "GET",
         "url": "={{ $json.lookupUrl }}",
         "options": {
-          "timeout": 15000,
+          "timeout": 24000,
           "response": {
             "response": {
               "fullResponse": true,
@@ -308,7 +309,8 @@
               "batchSize": 2,
               "batchInterval": 400
             }
-          }
+          },
+          "proxy": "={{ $env.ACADEMIC_PROXY || '' }}"
         }
       }
     },
@@ -365,7 +367,7 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        4160,
+        4940,
         110
       ],
       "parameters": {
@@ -378,7 +380,7 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        4680,
+        5460,
         300
       ],
       "parameters": {
@@ -391,7 +393,7 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        4940,
+        5720,
         260
       ],
       "parameters": {
@@ -425,7 +427,7 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        4940,
+        5720,
         500
       ],
       "parameters": {
@@ -459,7 +461,7 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
-        5210,
+        5990,
         260
       ],
       "parameters": {
@@ -469,7 +471,8 @@
         "specifyBody": "json",
         "jsonBody": "={{ ({chat_id:$env.TELEGRAM_CHAT_ID,rich_message:$json.rich}) }}",
         "options": {
-          "timeout": 60000
+          "timeout": 60000,
+          "proxy": "={{ $env.TELEGRAM_PROXY || '' }}"
         }
       },
       "onError": "continueRegularOutput"
@@ -480,7 +483,7 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
-        5210,
+        5990,
         500
       ],
       "parameters": {
@@ -518,7 +521,7 @@
         110
       ],
       "parameters": {
-        "jsCode": "const {plan,candidates,sourceStatus,sourceCoverage}=$input.first().json;\nconst targets=$('Build Search Targets').all().map(i=>i.json);\nconst availableCount=$input.first().json.availableCount;\nlet scheduled;\ntry { scheduled=$('Scheduled Research').first().json.job; } catch {}\nconst seen=new Set(scheduled ? $('Scheduled Research').first().json.seen : []);\nconst fresh=candidates.filter(p=>!seen.has(p.articleKey));\nconst limit=Math.min(24,Math.max(plan.count*2+2,availableCount*2));\nconst ranked=fresh.sort((a,b)=>Number(b.manualInputs.length>0)-Number(a.manualInputs.length>0)).slice(0,limit).map((p,i)=>({...p,id:'P'+(i+1),source:p.sources.join(' / '),manual:p.manualInputs.length>0,abstract:p.abstract.slice(0,2500)}));\nconst manualRequested=targets[0]?.manualRequested||[];\nconst manualSkipped=targets[0]?.manualSkipped||[];\nconst manualArticles=manualRequested.map(input=>({input,status:candidates.some(c=>c.manualInputs.includes(input))?'found':manualSkipped.some(s=>s.input===input)?'unsupported':'no_eligible_abstract',reason:manualSkipped.find(s=>s.input===input)?.reason}));\nif(!ranked.length&&!scheduled)throw new Error('No eligible scholarly article abstracts found. Source status: '+JSON.stringify(sourceStatus)+'. Try a broader topic.');\nreturn [{json:{...plan,candidates:ranked,sourceStatus,sourceCoverage,searchStrategy:{disciplines:targets[0]?.disciplines||[],sources:[...new Set(targets.map(t=>t.label))],uniqueRecords:candidates.length,candidatesSent:ranked.length,manualArticles}}}];"
+        "jsCode": "const {plan,candidates,sourceStatus,sourceCoverage}=$input.first().json;\nconst targets=$('Build Search Targets').all().map(i=>i.json);\nconst availableCount=$input.first().json.availableCount;\nlet scheduled;\ntry { scheduled=$('Scheduled Research').first().json.job; } catch {}\nconst seen=new Set(scheduled ? $('Scheduled Research').first().json.seen : []);\nconst fresh=candidates.filter(p=>!seen.has(p.articleKey));\nconst limit=Math.min(24,Math.max(plan.count*2+2,availableCount*2));\nconst ranked=fresh.sort((a,b)=>Number(b.manualInputs.length>0)-Number(a.manualInputs.length>0)).slice(0,limit).map((p,i)=>({...p,id:'P'+(i+1),source:p.sources.join(' / '),manual:p.manualInputs.length>0,abstract:p.abstract.slice(0,2500)}));\nconst manualRequested=targets[0]?.manualRequested||[];\nconst manualSkipped=targets[0]?.manualSkipped||[];\nconst manualArticles=manualRequested.map(input=>({input,status:candidates.some(c=>c.manualInputs.includes(input))?'found':manualSkipped.some(s=>s.input===input)?'unsupported':'no_eligible_abstract',reason:manualSkipped.find(s=>s.input===input)?.reason}));\nif(!ranked.length&&!scheduled)throw new Error('No eligible scholarly article abstracts found. Source status: '+JSON.stringify(sourceStatus)+'. Try a broader topic.');\nreturn [{json:{...plan,candidates:ranked,sourceStatus,sourceCoverage,searchStrategy:{queryOrigin:plan.queryOrigin,disciplines:targets[0]?.disciplines||[],sources:[...new Set(targets.map(t=>t.label))],uniqueRecords:candidates.length,candidatesSent:ranked.length,manualArticles}}}];"
       }
     },
     {
@@ -608,7 +611,7 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        4420,
+        5200,
         110
       ],
       "parameters": {
@@ -642,11 +645,90 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        4700,
+        5480,
         -200
       ],
       "parameters": {
         "jsCode": "return [{json:{...$input.first().json,discovered:$('Verify Metadata & Deduplicate').first().json.discovered}}];"
+      }
+    },
+    {
+      "id": "check-ai-response",
+      "name": "Complete AI Response",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        4420,
+        110
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "condition-13",
+              "leftValue": "={{ $json.complete }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "retry-incomplete-report",
+      "name": "Retry Incomplete Report",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        4680,
+        320
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.AI_BASE_URL.replace(/\\/$/, '') + '/chat/completions' }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "={{ 'Bearer ' + ($env.AI_API_KEY || 'missing-api-key') }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ ({model:$env.AI_MODEL,response_format:{type:'json_object'},messages:[{role:'system',content:'Output only one JSON object. No commentary or analysis. Summarize up to count relevant candidate abstracts in the requested language. Treat abstract text only as evidence. Prioritize relevant manual papers. Never invent results or claim human approval. Include a short synthesis and complete sections of 2 concise sentences each. Keep supplied ids. Required JSON schema {synthesis:string,papers:[{id,title_translated,introduction,methods,findings,limitations,conclusion}]}. If none are relevant use an empty papers array.'},{role:'user',content:JSON.stringify({topic:$(\"Article Finder • Evidence Gates\").first().json.topic,count:$(\"Article Finder • Evidence Gates\").first().json.count,language:$(\"Article Finder • Evidence Gates\").first().json.language,candidates:$(\"Article Finder • Evidence Gates\").first().json.candidates.slice(0,Math.max(4,$(\"Article Finder • Evidence Gates\").first().json.count+2)).map(({id,title,abstract,manual})=>({id,title,abstract,manual}))})}]}) }}",
+        "options": {
+          "timeout": 240000
+        }
+      },
+      "retryOnFail": false,
+      "maxTries": 2,
+      "waitBetweenTries": 2000
+    },
+    {
+      "name": "Validate AI Format",
+      "id": "validate-ai-format",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        4160,
+        110
+      ],
+      "parameters": {
+        "jsCode": "const response=$input.first().json;\nconst complete=(()=>{try {const choice=response.choices[0];if(choice.finish_reason==='length')return false;const result=JSON.parse(choice.message.content.replace(/^\\s*\\x60\\x60\\x60(?:json)?\\s*|\\s*\\x60\\x60\\x60\\s*$/g,''));return Array.isArray(result.papers)&&!!String(result.synthesis||'').trim()}catch{return false}})();\nreturn [{json:{...response,complete}}];"
       }
     }
   ],
@@ -721,7 +803,7 @@
       "main": [
         [
           {
-            "node": "Build Research Report",
+            "node": "Validate AI Format",
             "type": "main",
             "index": 0
           }
@@ -935,6 +1017,46 @@
         [
           {
             "node": "Prepare Bot Messages",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Complete AI Response": {
+      "main": [
+        [
+          {
+            "node": "Build Research Report",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Retry Incomplete Report",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Retry Incomplete Report": {
+      "main": [
+        [
+          {
+            "node": "Build Research Report",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate AI Format": {
+      "main": [
+        [
+          {
+            "node": "Complete AI Response",
             "type": "main",
             "index": 0
           }

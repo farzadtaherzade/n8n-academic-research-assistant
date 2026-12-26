@@ -9,6 +9,7 @@ CREATE TABLE IF NOT EXISTS topics (
  id serial PRIMARY KEY, name text NOT NULL, language text NOT NULL, amount int CHECK(amount BETWEEN 1 AND 8),
  destination text CHECK(destination IN ('telegram','bale','both')), active boolean DEFAULT true, deleted boolean DEFAULT false
 );
+ALTER TABLE topics ADD COLUMN IF NOT EXISTS resources jsonb NOT NULL DEFAULT '{}';
 CREATE TABLE IF NOT EXISTS schedules (
  topic int PRIMARY KEY REFERENCES topics, days integer[] NOT NULL CHECK(cardinality(days) IN (1,2,7)),
  at_time time NOT NULL, zone text DEFAULT 'Asia/Tehran', next_at timestamptz NOT NULL

@@ -41,6 +41,7 @@ async function claim(q) {
   await q("UPDATE runs SET snapshot=$1,started=now(),status='running' WHERE id=$2",[t,r.id])
   const sets = await Promise.all(channels(t.destination).map(c=>delivered(q,t.id,c)))
   return {job:r.id,topic:t.name,translate_to:t.language,count:t.amount,destinations:'preview',
+    resources:t.resources,article_links:t.resources?.articles||[],
     seen:[...sets[0]].filter(k=>sets.every(s=>s.has(k)))}
 }
 
@@ -49,7 +50,12 @@ function messages(report,papers,c,fa,status) {
   const note=partial ? (fa?'برخی منابع در دسترس نبودند.':'Some sources were unavailable.') : ''
   const text = s=>({method:'sendMessage',text:s})
   const name=report.topic||''
-  if(status==='failed') return [text(name+'\n'+(fa?'جست‌وجو یا خلاصه‌سازی ناموفق بود.':'Search or summarization failed.'))]
+  if(status==='failed') {
+    const allUnavailable=Object.keys(report.sourceStatus||{}).length && !Object.values(report.sourceStatus).includes('ok')
+    return [text(name+'\n'+(allUnavailable?
+      (fa?'هیچ پایگاه علمی پاسخ معتبر نداد. اتصال یا پروکسی را بررسی و دوباره اجرا کنید.':'No academic source responded successfully. Check connectivity or proxy and run again.'):
+      (fa?'جست‌وجو یا خلاصه‌سازی ناموفق بود.':'Search or summarization failed.')))]
+  }
   if(!papers.length) return [text([name,fa?'در منابع بررسی‌شده مقالهٔ تازه‌ای پیدا نشد.':'No new papers in the sources checked.',note].filter(Boolean).join('\n'))]
   const output=note?[text(note)]:[]
   if(papers.length===report.papers.length) {
