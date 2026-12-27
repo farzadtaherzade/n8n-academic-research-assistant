@@ -1,6 +1,6 @@
 # Setup options · تنظیمات تکمیلی
 
-[English](../README.en.md) · [فارسی](../README.md) · [Nodes · نودها](nodes.md)
+[English](../README.en.md) · [فارسی](../README.md) · [Nodes · نودها](nodes.md) · [V3 motion video · ویدیوی دو دقیقه‌ای](Academic-Research-V3-Motion-FA.mp4)
 
 ## Docker Compose
 

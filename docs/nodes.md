@@ -1,6 +1,6 @@
 # n8n nodes · راهنمای نودها
 
-[English](../README.en.md) · [فارسی](../README.md)
+[English](../README.en.md) · [فارسی](../README.md) · [V3 motion video · ویدیوی دو دقیقه‌ای](Academic-Research-V3-Motion-FA.mp4)
 
 ## Research · پژوهش
 

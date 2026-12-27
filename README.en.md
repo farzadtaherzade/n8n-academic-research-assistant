@@ -1,10 +1,14 @@
 # Academic Research Assistant
 
-[فارسی](README.md) · [Video walkthrough](docs/overview.mp4) · [English subtitles](docs/overview.en.srt) · [Node reference](docs/nodes.md)
+[فارسی](README.md) · [V3 motion video (Persian)](docs/Academic-Research-V3-Motion-FA.mp4) · [Node reference](docs/nodes.md)
 
 Search academic databases once or follow a topic on a schedule. n8n checks paper metadata and generates structured summaries from abstracts, with source links and optional translation. Telegram manages topics in English or Persian. Reports can go to Telegram, Bale, or both.
 
 ![Example Telegram menus for the dashboard, time picker and topic sources](docs/images/bot-en.png)
+
+[![V3 motion video preview](docs/images/v3-motion-preview.jpg)](docs/Academic-Research-V3-Motion-FA.mp4)
+
+**V3 walkthrough** — two minutes of Persian narration and captions, animated workflows and setup.
 
 ## Setup
 
